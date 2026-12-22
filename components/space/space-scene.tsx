@@ -116,17 +116,34 @@ function useModelUrls() {
 
 function Worlds() {
   const urls = useModelUrls()
+  // The models are ~20 MB in total: fetch them one after another (Earth first) instead of all at
+  // once, so the first planet shows up as early as possible on a slow connection.
+  const [stage, setStage] = useState(0)
+  const advance = (to: number) => setStage((s) => Math.max(s, to))
+  useEffect(() => {
+    // Never leave the visitor waiting on a planet they have already scrolled up to.
+    const id = window.setInterval(() => {
+      const t = journey.t
+      if (t > 5.5) advance(1)
+      if (t > 9.5) advance(2)
+    }, 400)
+    return () => window.clearInterval(id)
+  }, [])
   return (
     <>
       <Suspense fallback={null}>
-        <Planet url={urls.earth} surfaceMaterial="Planet" hide={EARTH_HIDE} world={WORLD.earth} reveal={700} spin={0.035} tilt={0.41} tiltX={0.18} hideMaterials={['Atmosphere.002']} moon={{ name: 'moon', radius: 0.2, show: [4.45, 4.95, 6.2, 6.8] }} />
+        <Planet url={urls.earth} onReady={() => advance(1)} surfaceMaterial="Planet" hide={EARTH_HIDE} world={WORLD.earth} reveal={700} spin={0.035} tilt={0.41} tiltX={0.18} hideMaterials={['Atmosphere.002']} moon={{ name: 'moon', radius: 0.2, show: [4.45, 4.95, 6.2, 6.8] }} />
       </Suspense>
-      <Suspense fallback={null}>
-        <Planet url={urls.mars} surfaceMaterial="8k_mars" hide={MARS_HIDE} world={WORLD.mars} reveal={800} spin={0.03} tilt={-0.44} tiltX={0.15} hideMaterials={['Atmosphere']} />
-      </Suspense>
-      <Suspense fallback={null}>
-        <BlackHole />
-      </Suspense>
+      {stage >= 1 && (
+        <Suspense fallback={null}>
+          <Planet url={urls.mars} onReady={() => advance(2)} surfaceMaterial="8k_mars" hide={MARS_HIDE} world={WORLD.mars} reveal={800} spin={0.03} tilt={-0.44} tiltX={0.15} hideMaterials={['Atmosphere']} />
+        </Suspense>
+      )}
+      {stage >= 2 && (
+        <Suspense fallback={null}>
+          <BlackHole />
+        </Suspense>
+      )}
     </>
   )
 }

@@ -17,6 +17,8 @@ type PlanetProps = {
   hide?: string[]
   /** Material names whose meshes are hidden (atmosphere shells). */
   hideMaterials?: string[]
+  /** Called once the model has loaded (used to stage the next download). */
+  onReady?: () => void
   /** Fixed place in the shared world: centre + radius. */
   world: { pos: THREE.Vector3; R: number }
   /** The planet grows out of the dark once the camera is this close (world units). */
@@ -67,6 +69,7 @@ export function Planet({
   surfaceMaterial,
   hide = [],
   hideMaterials = [],
+  onReady,
   world,
   reveal,
   spin,
@@ -190,6 +193,11 @@ export function Planet({
   useEffect(() => {
     Object.values(actions).forEach((a) => a?.play())
   }, [actions])
+
+  useEffect(() => {
+    onReady?.()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
 
   useFrame(({ camera }, delta) => {
     if (!root.current || !axis.current) return
